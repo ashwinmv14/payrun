@@ -6,16 +6,17 @@ Status at 20:50 UTC: **both agents deployed in durable mode; happy path NOT fini
 
 | Agent | Nasiko name | Agent ID | Version | Catalyst App ID | Mode (from its log) |
 |---|---|---|---|---|---|
-| coordinator | payrun-ashwinkumar | f96b60e2-48e8-46d2-a517-373c604b9150 | 0.2.2 | payrun-agent | "durable mode: each run is a Catalyst workflow (name 'payrun')" |
+| coordinator | payrun-ashwinkumar | f96b60e2-48e8-46d2-a517-373c604b9150 | 0.2.4 | payrun-agent | "durable mode: each run is a Catalyst workflow (name 'payrun')" |
 | executor | payrun-executor-ashwinkumar | d1747437-5f23-46a7-a4a3-879c51a42cb4 | 0.2.1 | payrun-executor | durable, worker connected to Catalyst |
 
 - Packages: `scripts/package.sh <role>` → `dist/<role>/` (own AgentCard.json + Dockerfile at the top,
   `PAYRUN_ROLE` baked in, `.env.example` + `docker-compose.yml` declaring the setting names).
 - Secrets: `scripts/set_secrets.py <role> <agent>` (`nasiko secrets set KEY VALUE --agent ...`, values
   read from .env, never printed).
-- `EXECUTOR_URL` (coordinator) = the executor's cluster service URL as `nasiko ps -j` reports it,
-  `http://nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4.nasiko-agents.svc.cluster.local:80`.
-  **Provisional: not confirmed by Nasiko staff and not yet exercised** (no handoff has run on Nasiko).
+- Executor route (coordinator 0.2.4): through Nasiko's agent proxy on the server's internal host,
+  `http://10.24.0.15:8080/api/agents/d1747437-5f23-46a7-a4a3-879c51a42cb4/`, derived at start from
+  NASIKO_STATE_URL + the `EXECUTOR_AGENT_ID` secret; `Authorization: Bearer $MCP_GATEWAY_TOKEN`
+  (the coordinator's own gateway credential) + the turn's traceparent. See "Executor route" below.
 
 ## Found while deploying
 
@@ -32,6 +33,28 @@ Status at 20:50 UTC: **both agents deployed in durable mode; happy path NOT fini
 4. `nasiko chat` cannot answer the approve/cancel question without an interactive terminal
    ("this question needs an interactive terminal to answer"); sending "approve" as an argument
    re-shows the question instead of sending it.
+
+## Executor route (21:00-21:10 UTC)
+
+- First attempt, `EXECUTOR_URL` = the cluster DNS name from `nasiko ps -j`: the handoff failed with
+  ConnectError "Name or service not known" (that name does not resolve from an agent pod).
+- How Nasiko routes agent → agent (nasiko-src, server/src/auth/agent_caller.rs, agent_proxy.rs,
+  agents/assistant-agent/main.py): `POST {server}/api/agents/{id}/`, Bearer = the calling agent's
+  own `MCP_GATEWAY_TOKEN` (`ngt_` prefix), and the `traceparent` must name a live flow the caller
+  takes part in (403 otherwise). `agent_acl`: no rows = no restriction. Peer calls are rate-limited
+  per calling agent, default 300/min (our polling: ~30/min). The proxy may append org-context and
+  time parts to the message; the executor reads only the first text part.
+- Startup probe from inside the coordinator pod (no exec command in the CLI, so the coordinator logs
+  it): `GET http://10.24.0.15:8080/api/agents/<executor>/.well-known/agent-card.json` →
+  **HTTP 403 "traceparent does not resolve to a live flow"** with the gateway token present. So the
+  host resolves, the route exists and the credential is accepted; only a live flow is missing, which
+  a real turn provides. A full handoff through it has **not** run yet.
+- Deleting the `EXECUTOR_URL` secret did not remove it from the next deployment's environment; it
+  was cleared with `-e EXECUTOR_URL=` on upload (0.2.4).
+- Open risks: (1) after a coordinator crash, its re-run handoff reuses the original traceparent; if
+  Nasiko has closed that flow, the proxy will answer 403 and the handoff fails after its 10-min
+  deadline. (2) The executor showed **parked** (scaled to zero) at 21:05; the proxy wakes a parked
+  agent on a call, but Catalyst work for a parked executor waits until something wakes it.
 
 ## Happy path
 

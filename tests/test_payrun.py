@@ -309,3 +309,12 @@ async def test_reconcile_counts_a_resend_after_a_restart_as_an_accept_repeat_not
     assert m["handoff_activity_runs"] == 2
     assert m["batch_accepted_count"] == 1 and m["executor_accept_repeats"] >= 1
     assert m["handoff_send_attempts"] == 1 + m["executor_accept_repeats"]
+
+
+def test_on_nasiko_the_executor_is_reached_through_the_platform_proxy_on_the_internal_host():
+    env = {"EXECUTOR_AGENT_ID": "d1747437", "NASIKO_STATE_URL": "http://10.24.0.15:8080/api/agent-state",
+           "MCP_GATEWAY_TOKEN": "ngt_x"}
+    assert handoff.executor_url(env) == "http://10.24.0.15:8080/api/agents/d1747437/"
+    assert handoff.auth_headers(env) == {"Authorization": "Bearer ngt_x"}
+    assert handoff.executor_url({**env, "EXECUTOR_URL": "http://localhost:8001/"}) == "http://localhost:8001/"
+    assert handoff.executor_url({}) == handoff.DEFAULT_URL and handoff.auth_headers({}) == {}

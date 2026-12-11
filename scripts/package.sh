@@ -21,7 +21,7 @@ sed -e "s|^CMD .*|CMD [\"python\", \"${ROLE}_main.py\", \"--host\", \"0.0.0.0\",
 # Declare the settings this agent reads (names only, no values), as Nasiko's templates do; the
 # values come from `nasiko secrets set ... --agent` (scripts/set_secrets.py).
 VARS="DAPR_HTTP_ENDPOINT DAPR_GRPC_ENDPOINT DAPR_API_TOKEN"
-if [ "$ROLE" = "coordinator" ]; then VARS="$VARS EXECUTOR_URL"; fi
+if [ "$ROLE" = "coordinator" ]; then VARS="$VARS EXECUTOR_AGENT_ID"; fi
 : > "$OUT/.env.example"
 for v in $VARS; do echo "$v=" >> "$OUT/.env.example"; done
 {

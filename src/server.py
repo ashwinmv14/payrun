@@ -109,6 +109,12 @@ def main(host: str, port: int) -> None:
     if llm is None:
         logger.info("no OPENAI_API_KEY: propose uses its template summary")
     agent = build_agent()
+    if ROLE == "coordinator":
+        import threading
+
+        import handoff
+        logger.info("executor route: %s", handoff.executor_url().split("?")[0])
+        threading.Thread(target=handoff.probe, daemon=True).start()
     executor = PayRunExecutor(agent, llm, model, kv)
     logger.info("payrun %s listening on %s:%s (exactly-once %s)", ROLE, host, port,
                 os.environ.get("EXACTLY_ONCE", "on"))
