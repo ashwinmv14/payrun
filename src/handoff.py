@@ -79,6 +79,17 @@ def current_traceparent() -> str | None:
     return carrier.get("traceparent")
 
 
+PAID_LOOKUP_TYPE = "payrun.paid_lookup"
+
+
+async def lookup_paid(invoice_ids: list[str], *, url: str | None = None) -> dict:
+    """Ask the executor which of these invoices any batch already paid: {invoice: {batch_id, confirmation}}.
+    The bank is in the executor's state store, so the coordinator asks instead of reading it."""
+    payload = {"type": PAID_LOOKUP_TYPE, "batch_id": f"lookup-{uuid.uuid4().hex[:8]}", "invoices": invoice_ids}
+    status = await send(payload, url=url)
+    return status.get("paid") or {}
+
+
 async def send(payload: dict, *, url: str | None = None, traceparent: str | None = None) -> dict:
     """Send the batch; returns the executor's status JSON. Raises HandoffError."""
     headers = {"A2A-Version": "1.0", **auth_headers()}

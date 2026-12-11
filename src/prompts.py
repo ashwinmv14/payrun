@@ -44,6 +44,9 @@ def counts_line(report: dict, holds: dict[str, list[str]]) -> str:
     reasons = "; ".join(f"{iid} {', '.join(r)}" for iid, r in sorted(holds.items()))
     line = (f"{len(report['paid_once'])} paid once, {len(report['skipped'])} skipped, "
             f"{len(report['held_untouched'])} held: {reasons}")
+    if report.get("held_already_paid"):
+        line += (f". HELD, ALREADY PAID IN ANOTHER BATCH (executor): {len(report['held_already_paid'])}: "
+                 f"{', '.join(report['held_already_paid'])}")
     if report["duplicated"]:
         line += (f". DUPLICATED: {', '.join(report['duplicated'])} "
                  f"({money(report['duplicated_cents'])} paid twice)")

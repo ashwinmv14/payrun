@@ -102,6 +102,13 @@ class BatchAgent(PayRunAgent):
     async def answer(self, text: str, context_id: str, deps: steps.Deps) -> Outcome:
         try:
             batch = json.loads(user_words(text))
+            if batch.get("type") == handoff.PAID_LOOKUP_TYPE:
+                paid = {}
+                for iid in batch.get("invoices") or []:
+                    other = await bank.paid_elsewhere(deps.kv, iid)
+                    if other is not None:
+                        paid[iid] = other
+                return Outcome(json.dumps({"batch_id": batch.get("batch_id"), "paid": paid}))
             if batch.get("type") != handoff.BATCH_TYPE or not batch.get("batch_id"):
                 raise ValueError("not a batch")
         except (ValueError, AttributeError):

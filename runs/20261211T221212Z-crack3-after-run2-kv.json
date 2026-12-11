@@ -1,0 +1,72 @@
+{
+  "label": "crack3-after-run2",
+  "at": "2026-12-11T22:12:12.798506+00:00",
+  "batches": {
+    "local-6344ea28": {
+      "status": "done",
+      "batch_accepted_count": 1,
+      "repeat_sends": 2,
+      "coordinator_handoff_send_attempts": 3,
+      "coordinator_handoff_send_failures": 0,
+      "payments_per_invoice": {
+        "INV-001": 1,
+        "INV-002": 1,
+        "INV-003": 1,
+        "INV-004": 1,
+        "INV-006": 1,
+        "INV-007": 1,
+        "INV-008": 1,
+        "INV-009": 1,
+        "INV-010": 1,
+        "INV-012": 1,
+        "INV-013": 1,
+        "INV-014": 1,
+        "INV-015": 1,
+        "INV-017": 1,
+        "INV-018": 1,
+        "INV-019": 1,
+        "INV-020": 1
+      },
+      "remits_per_invoice": {
+        "INV-001": 1,
+        "INV-002": 1,
+        "INV-003": 1,
+        "INV-004": 1,
+        "INV-006": 1,
+        "INV-007": 1,
+        "INV-008": 1,
+        "INV-009": 1,
+        "INV-010": 1,
+        "INV-012": 1,
+        "INV-013": 1,
+        "INV-014": 1,
+        "INV-015": 1,
+        "INV-017": 1,
+        "INV-018": 1,
+        "INV-019": 1,
+        "INV-020": 1
+      },
+      "paid_cents": 4485050,
+      "dedup_hits": [],
+      "steps_run_more_than_once": [],
+      "executor_processes": [
+        "3f2a22"
+      ]
+    },
+    "local-fad6fd1e": {
+      "status": "done",
+      "batch_accepted_count": 1,
+      "repeat_sends": 1,
+      "coordinator_handoff_send_attempts": 2,
+      "coordinator_handoff_send_failures": 0,
+      "payments_per_invoice": {},
+      "remits_per_invoice": {},
+      "paid_cents": 0,
+      "dedup_hits": [],
+      "steps_run_more_than_once": [],
+      "executor_processes": [
+        "3f2a22"
+      ]
+    }
+  }
+}

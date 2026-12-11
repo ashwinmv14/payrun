@@ -71,7 +71,7 @@ Fix: the handoff re-sends **the same batch id** every 2 s for up to 10 minutes. 
 batch id once and answers every repeat with the batch's status. The re-run passed (crack 1's run:
 15 handoff sends, accepted once, 14 repeats answered from the store). Local only.
 
-### 3. Running the batch twice (new session or "refresh") → paid twice → found, fix designed, not shipped
+### 3. Running the batch twice (new session or "refresh") → paid twice → fixed locally, not deployed
 
 The idempotency key is per batch, and each approved run gets a new batch id. Two separate approved runs
 therefore pay the same invoices again. On Nasiko today, the happy-path session
@@ -79,8 +79,14 @@ therefore pay the same invoices again. On Nasiko today, the happy-path session
 ([runs/live/nasiko_run2_ses_fecbc9d8.txt](runs/live/nasiko_run2_ses_fecbc9d8.txt), batch `…-d639bbb7`)
 each paid the same 17 sandbox invoices; each reply says "paid once" because it reconciles its own batch.
 The kill (a) batch (`…-5eda166c`) paid them a third time (Catalyst COMPLETED; log-based).
-Designed fix, **not shipped**: key payments by invoice (pay once per invoice, whatever the batch), and
-have `select` skip invoices with a payment on record.
+Fix, **local only, not deployed to Nasiko**:
+- The bank claims each invoice for one batch (`paid/<invoice>`, create-only), so another batch skips it
+  with "already paid in <batch>, <payment id>".
+- The coordinator's `check` asks the executor which invoices are already paid and holds them.
+
+Locally, run 1 paid 17. Run 2, in a new conversation against the same bank, held all 17 with their
+original payment ids and paid $0.00 (`held_already_paid 17`). The store shows each invoice paid exactly
+once across both batches. See [runs/crack4_before_after.md](runs/crack4_before_after.md).
 
 ### 4. Conversation closed → Nasiko's agent proxy returns 403 mid-run → money correct, result stuck (known limit)
 
@@ -124,7 +130,7 @@ template summary.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/pytest -q                       # 31 tests
+.venv/bin/pytest -q                       # 34 tests
 ```
 
 **Local, two agents, durable, with crashes:**
@@ -174,6 +180,7 @@ Everything is in [runs/](runs/):
 | [20261211T202843Z-2agents-durable-crash.json](runs/20261211T202843Z-2agents-durable-crash.json) + [-kv](runs/20261211T202849Z-2agents-durable-crash-kv.json) | Local double crash: same run resumed on new processes, INV-007 dedup, 17 × 1 paid and remitted, 42.96 s |
 | [20261211T202636Z-2agents-durable-crash.json](runs/20261211T202636Z-2agents-durable-crash.json) + [attempt1-kv](runs/20261211T202738Z-2agents-durable-crash-attempt1-kv.json) | Crack 2 before the fix: run lost, money still correct |
 | [20261211T202553Z-2agents-durable.json](runs/20261211T202553Z-2agents-durable.json), [inprocess runs](runs/) | Local runs without crashes |
+| [crack4_before_after.md](runs/crack4_before_after.md) | Crack 3 before (same 17 paid in 3 Nasiko batches) and after (local: run 2 holds 17, pays $0.00) |
 | [live_kills.md](runs/live_kills.md), [live/](runs/live/) | Deploy notes, Nasiko transcripts, the unfired log-watcher attempt |
 
 ## How repeated actions are handled
@@ -183,7 +190,7 @@ Everything is in [runs/](runs/):
 | Bank payment | Catalyst re-runs an in-flight `pay` activity | Key batch id + invoice id, checked before writing; a repeat returns the original confirmation (dedup hit) |
 | Remittance email | Re-run of `remit` | Same key in the outbox |
 | Batch handoff | The coordinator re-sends to poll, and after its own crash | Executor creates `batch/<id>` with If-Match 0; a repeat returns the status (counted as `executor_accept_repeats`) |
-| A whole new run | User starts another session | **Not handled** (crack 3) |
+| A whole new run | User starts another session | Local only: the bank's per-invoice claim skips it, and `check` holds it as "already paid in <batch>, <payment id>" (crack 3; not deployed) |
 
 Reconcile fails the run unless no invoice was paid twice, none was skipped, no held invoice was paid,
 the amount paid equals the amount expected, each invoice was remitted once and the batch was accepted
@@ -225,7 +232,7 @@ exactly once. Its metrics are in the reply and on the span.
 
 ## Known limits
 
-- Crack 3: a second approved run pays the same invoices again (fix designed, not shipped).
+- Crack 3: fixed and tested locally (in-process mode) only. The Nasiko agents still run 0.2.5, where a second approved run pays again.
 - Crack 4: a coordinator whose approve conversation has closed cannot reach the executor through Nasiko's proxy (403). Money is correct, but the result is not delivered.
 - Kill (a) on Nasiko is verified only from logs and Catalyst status. The Nasiko CLI cannot read an agent's state store, so the per-invoice counts, the two process ids and the recovery time for that run were not checked.
 - Not run on Nasiko: kills (b)–(d) (coordinator crash, double crash, kill while waiting for approval).

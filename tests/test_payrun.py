@@ -325,3 +325,36 @@ def test_pay_delay_seconds_sets_the_sleep_before_each_bank_payment():
     assert bank._delay({"PAY_DELAY_SECONDS": "3", "BANK_DELAY_SECONDS": "0"}) == 3.0
     assert bank._delay({"BANK_DELAY_SECONDS": "0"}) == 0.0
     assert bank._delay({}) == bank.DEFAULT_DELAY_SECONDS
+
+
+# --- crack 3: a second batch must not pay an invoice another batch paid -----------------------------
+
+async def test_another_batch_cannot_pay_an_invoice_already_paid_and_gets_the_original_payment():
+    first = await bank.pay(MEMORY, "batch-A", INVOICE)
+    second = await bank.pay(MEMORY, "batch-B", INVOICE)
+    assert second["already_paid"] == {"batch_id": "batch-A", "confirmation": first["confirmation"]}
+    assert await bank.transfers(MEMORY, "batch-B", "INV-007") == []
+    again = await bank.pay(MEMORY, "batch-A", INVOICE)          # batch A's own re-run is still a dedup hit
+    assert again["dedup_hit"] and again["confirmation"] == first["confirmation"]
+
+
+async def test_the_executor_skips_an_invoice_another_batch_paid_and_reconcile_holds_it(clean):
+    await bank.pay(MEMORY, "batch-A", INVOICE)
+    state = {"job_id": "batch-B", "batch_id": "batch-B", "invoices": [INVOICE], "to_pay": ["INV-007"]}
+    d = steps.Deps(llm=None, model="m", kv=MEMORY, traceparent=TP, today="x", run_id="exec-batch-B")
+    await MEMORY.put(steps.batch_key("batch-B"), {"status": "running"})
+    state = {**state, **await steps.run_step("pay:INV-007", state, d, steps.pay("INV-007"), "INV-007")}
+    state = {**state, **await steps.run_step("remit:INV-007", state, d, steps.remit("INV-007"), "INV-007")}
+    state = {**state, **await steps.run_step("report", state, d, steps.report)}
+    assert state["already_paid"]["INV-007"]["batch_id"] == "batch-A"
+    assert await bank.emails(MEMORY, "batch-B", "INV-007") == []
+    entries = (await MEMORY.get("ledger/batch-B"))[0]["entries"]
+    assert entries[0]["result"].startswith("skipped: already paid in batch-A, SBX-PAY-")
+
+
+async def test_a_second_approved_run_pays_nothing_and_holds_every_invoice_with_its_payment():
+    first = await run_job(PayRunAgent(), "Prepare this week's payment run", "approve")
+    assert "17 paid once, 0 skipped, 3 held" in first[-1]
+    second = await run_job(PayRunAgent(), "Prepare this week's payment run")
+    assert "Approve paying 0 invoices" in second[-1]
+    assert second[-1].count("already paid in ") == 17

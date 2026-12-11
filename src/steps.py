@@ -150,6 +150,10 @@ async def select(state: dict, deps: Deps) -> tuple[dict, dict]:
 
 async def check(state: dict, deps: Deps) -> tuple[dict, dict]:
     holds = await asyncio.to_thread(graphdb.checks)
+    candidates = [i["id"] for i in state["invoices"] if i["id"] not in holds]
+    # The bank lives in the executor's state store: ask it which of these any batch already paid.
+    for iid, other in (await a2a_handoff.lookup_paid(candidates)).items():
+        holds = {**holds, iid: [*holds.get(iid, []), f"already paid in {other['batch_id']}, {other['confirmation']}"]}
     to_pay = [i["id"] for i in state["invoices"] if i["id"] not in holds]
     return {"holds": holds, "to_pay": to_pay}, {"result": f"{len(to_pay)} to pay, {len(holds)} held"}
 
@@ -274,8 +278,9 @@ async def reconcile(state: dict, deps: Deps) -> tuple[dict, dict]:
     executor_report = state.get("executor_report") or {}
     statement = (executor_report.get("result") or {}).get("statement") or {}
     failed = (executor_report.get("result") or {}).get("failed") or {}
+    already_paid = (executor_report.get("result") or {}).get("already_paid") or {}
     report = {"paid_once": [], "duplicated": [], "skipped": [], "failed": [], "held_untouched": [],
-              "held_but_paid": [], "remit_missing": [], "remit_duplicated": [],
+              "held_but_paid": [], "remit_missing": [], "remit_duplicated": [], "held_already_paid": [],
               "duplicated_cents": 0, "paid_cents": 0, "expected_cents": 0,
               "batch_accepted_count": executor_report.get("accepted_count", 0),
               "batch_repeat_sends": executor_report.get("repeat_count", 0),
@@ -288,6 +293,9 @@ async def reconcile(state: dict, deps: Deps) -> tuple[dict, dict]:
         report["paid_cents"] += sum(t["amount"] for t in sent)
         if iid in holds:
             report["held_untouched" if not sent else "held_but_paid"].append(iid)
+            continue
+        if iid in already_paid and not sent:
+            report["held_already_paid"].append(iid)  # another batch paid it; the executor sent nothing
             continue
         if iid in failed:
             report["failed"].append(iid)
@@ -309,6 +317,9 @@ async def reconcile(state: dict, deps: Deps) -> tuple[dict, dict]:
                          and not report["remit_missing"] and not report["remit_duplicated"]
                          and report["batch_accepted_count"] == 1)
     report["metrics"] = await handoff_metrics(deps.kv, deps.run_id, state["batch_id"], executor_report)
+    # held because another batch paid them: by the coordinator's check, or skipped by the executor
+    report["metrics"]["held_already_paid"] = len(report["held_already_paid"]) + sum(
+        1 for reasons in holds.values() if any(r.startswith("already paid in ") for r in reasons))
     span = trace.get_current_span()
     for name, value in report["metrics"].items():
         span.set_attribute(f"payrun.{name}", value)
@@ -325,6 +336,11 @@ def _invoice(state: dict, invoice_id: str) -> dict:
 def pay(invoice_id: str) -> Body:
     async def body(state: dict, deps: Deps) -> tuple[dict, dict]:
         result = await bank.pay(deps.kv, state["batch_id"], _invoice(state, invoice_id))
+        if "already_paid" in result:
+            other = result["already_paid"]
+            already = {**(state.get("already_paid") or {}), invoice_id: other}
+            return {"already_paid": already}, {"result": f"skipped: already paid in {other['batch_id']}, "
+                                                         f"{other['confirmation']}"}
         payments = {**(state.get("payments") or {}), invoice_id: result}
         verb = "already paid, original confirmation" if result["dedup_hit"] else "paid"
         return {"payments": payments}, {"result": f"{verb} {result['confirmation']} "
@@ -335,6 +351,8 @@ def pay(invoice_id: str) -> Body:
 
 def remit(invoice_id: str) -> Body:
     async def body(state: dict, deps: Deps) -> tuple[dict, dict]:
+        if invoice_id not in (state.get("payments") or {}):
+            return {}, {"result": "no remittance: not paid by this batch"}
         confirmation = state["payments"][invoice_id]["confirmation"]
         result = await bank.remit(deps.kv, state["batch_id"], _invoice(state, invoice_id), confirmation)
         remits = {**(state.get("remits") or {}), invoice_id: result["message_id"]}
@@ -356,7 +374,8 @@ async def report(state: dict, deps: Deps) -> tuple[dict, dict]:
         mails = await bank.emails(deps.kv, batch_id, invoice["id"])
         statement[invoice["id"]] = {"transfers": [{k: t[k] for k in ("confirmation", "amount", "at", "boot")}
                                                   for t in sent], "emails": len(mails)}
-    result = {"statement": statement, "failed": state.get("failed") or {}}
+    result = {"statement": statement, "failed": state.get("failed") or {},
+              "already_paid": state.get("already_paid") or {}}
     await update(deps.kv, batch_key(batch_id), lambda r: {**r, "status": "done", "result": result})
     paid = sum(1 for s in statement.values() if s["transfers"])
     return {"report": result}, {"result": f"bank statement: {paid} of {len(statement)} invoices paid"}

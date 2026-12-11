@@ -28,7 +28,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 
 import ledger
-from store import Kv, incr, update
+from store import Kv, KvConflict, incr, update
 
 DEFAULT_DELAY_SECONDS = 1.0
 
@@ -96,12 +96,41 @@ async def _send_once(kv: Kv, key: str, field: str, idem: str, item: dict, check:
     return item, False
 
 
+def paid_key(invoice_id: str) -> str:
+    """The bank's record of which batch pays an invoice, across all batches."""
+    return f"paid/{invoice_id}"
+
+
+async def paid_elsewhere(kv: Kv, invoice_id: str, run_id: str | None = None) -> dict | None:
+    """{"batch_id", "confirmation"} when another batch than `run_id` holds this invoice's payment."""
+    row = await kv.get(paid_key(invoice_id))
+    if not row or row[0]["batch_id"] == run_id:
+        return None
+    owner = row[0]["batch_id"]
+    sent = await transfers(kv, owner, invoice_id)
+    return {"batch_id": owner, "confirmation": sent[0]["confirmation"] if sent else "payment in progress"}
+
+
+async def _claim(kv: Kv, invoice_id: str, run_id: str) -> dict | None:
+    """Claim the invoice for this batch (create-only). None when ours (first time or a re-run)."""
+    try:
+        await kv.put(paid_key(invoice_id), {"batch_id": run_id, "at": _now()}, if_match=0)
+        return None
+    except KvConflict:
+        return await paid_elsewhere(kv, invoice_id, run_id)
+
+
 async def pay(kv: Kv, run_id: str, invoice: dict, *, env: Mapping[str, str] | None = None) -> dict:
-    """Pay one invoice. Returns the confirmation plus dedup_hit."""
+    """Pay one invoice. Returns the confirmation plus dedup_hit, or {"already_paid": {...}} when another
+    batch paid (or is paying) this invoice: then nothing is sent."""
     env = os.environ if env is None else env
     check = exactly_once(env)
     idem = idempotency_key(run_id, invoice["id"])
     await _maybe_fail(kv, run_id, invoice["id"], env)
+    if check:
+        other = await _claim(kv, invoice["id"], run_id)
+        if other is not None:
+            return {"already_paid": other, "dedup_hit": False, "amount": invoice["amount"]}
     await asyncio.sleep(_delay(env))
     transfer = {"confirmation": f"SBX-PAY-{uuid.uuid4().hex[:10].upper()}", "idempotency_key": idem,
                 "invoice": invoice["id"], "vendor": invoice["vendor"], "account": invoice["account"],
