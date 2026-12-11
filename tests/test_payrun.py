@@ -121,6 +121,8 @@ async def test_full_run_without_an_llm_uses_the_template_and_pays_17_once():
     assert "17 paid once, 0 skipped, 3 held" in done
     assert "Reconciled: every approved invoice paid exactly once." in done
     assert "accepted by the executor 1 time(s)" in done
+    assert "Handoff metrics: handoff_send_attempts " in done and "handoff_send_failures 0" in done
+    assert "handoff_activity_runs 1" in done and "batch_accepted_count 1" in done
     assert "| pay:INV-007 |" in done and "| pay:INV-005 |" not in done
     assert "| handoff |" in done
 
@@ -285,3 +287,25 @@ async def test_the_handoff_waits_out_an_executor_that_is_restarting(monkeypatch)
     d = steps.Deps(llm=None, model="m", kv=MEMORY, traceparent=TP, today="x", run_id="payrun-ctx-f")
     update, _ = await steps.handoff(state, d)
     assert update["executor_report"]["status"] == "done" and update["executor_report"]["accepted_count"] == 1
+    metrics = await steps.handoff_metrics(MEMORY, "payrun-ctx-f", "payrun-ctx-f", update["executor_report"])
+    assert metrics["handoff_send_failures"] == 2
+    # every attempt is counted; the executor saw all but the 2 failed ones, and accepted only the first
+    assert metrics["handoff_send_attempts"] == 2 + 1 + metrics["executor_accept_repeats"]
+    assert metrics["batch_accepted_count"] == 1
+
+
+async def test_reconcile_counts_a_resend_after_a_restart_as_an_accept_repeat_not_a_new_batch():
+    """handoff:after_send then the re-run: one more attempt and one more repeat, still one batch."""
+    state = {"job_id": "job-m", "batch_id": "payrun-ctx-m", "coordinator_instance_id": "payrun-ctx-m",
+             "invoices": graphdb.approved_invoices(), "holds": graphdb.checks(),
+             "to_pay": [i["id"] for i in batch()["invoices"]]}
+    d = steps.Deps(llm=None, model="m", kv=MEMORY, traceparent=TP, today="x", run_id="payrun-ctx-m")
+    await steps.run_step("handoff", state, d, steps.handoff)       # pretend: this attempt's process died
+    update = await steps.run_step("handoff", state, d, steps.handoff)  # the re-run on the new pod
+    result = await steps.run_step("reconcile", {**state, **update}, d, steps.reconcile)
+    report = result["reconcile"]
+    m = report["metrics"]
+    assert report["correct"] and len(report["paid_once"]) == 17
+    assert m["handoff_activity_runs"] == 2
+    assert m["batch_accepted_count"] == 1 and m["executor_accept_repeats"] >= 1
+    assert m["handoff_send_attempts"] == 1 + m["executor_accept_repeats"]

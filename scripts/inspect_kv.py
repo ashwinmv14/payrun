@@ -1,6 +1,7 @@
 """Snapshot what the local state stores say about every batch, from the stores themselves (not from
 the agents' replies): batch accepted count, repeat sends, payments and remittances per invoice,
-dedup hits and attempts in the executor ledger, handoff sends recorded by the coordinator.
+dedup hits and attempts in the executor ledger, handoff send attempts and failures recorded by
+the coordinator. (Runs saved before 2026-12-11 20:35 UTC used one key, coordinator_handoff_sends.)
 
     .venv/bin/python scripts/inspect_kv.py <label>     → runs/<utc>-<label>-kv.json
 """
@@ -39,7 +40,8 @@ def main(label: str) -> None:
             "status": record["status"],
             "batch_accepted_count": rows(ex, f"batch_accepts/{batch_id}").get(f"batch_accepts/{batch_id}", 0),
             "repeat_sends": rows(ex, f"batch_repeats/{batch_id}").get(f"batch_repeats/{batch_id}", 0),
-            "coordinator_handoff_sends": rows(co, f"handoff_sends/{batch_id}").get(f"handoff_sends/{batch_id}", 0),
+            "coordinator_handoff_send_attempts": rows(co, f"handoff_attempts/{batch_id}").get(f"handoff_attempts/{batch_id}", 0),
+            "coordinator_handoff_send_failures": rows(co, f"handoff_failures/{batch_id}").get(f"handoff_failures/{batch_id}", 0),
             "payments_per_invoice": {k.rsplit("/", 1)[1]: len(v["transfers"]) for k, v in sorted(bank.items())},
             "remits_per_invoice": {k.rsplit("/", 1)[1]: len(v["emails"]) for k, v in sorted(mail.items())},
             "paid_cents": sum(t["amount"] for v in bank.values() for t in v["transfers"]),

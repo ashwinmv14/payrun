@@ -188,15 +188,25 @@ def batch_payload(state: dict) -> dict:
             "invoices": [i for i in state["invoices"] if i["id"] in state["to_pay"]]}
 
 
-async def _send(payload: dict, deadline: float) -> dict:
+def handoff_attempts_key(batch_id: str) -> str:
+    return f"handoff_attempts/{batch_id}"
+
+
+def handoff_failures_key(batch_id: str) -> str:
+    return f"handoff_failures/{batch_id}"
+
+
+async def _send(kv: Kv, payload: dict, deadline: float) -> dict:
     """Send (or re-send) the batch; while the executor is unreachable (e.g. its pod is restarting)
     keep trying until the deadline. Safe because every send carries the same batch_id. Without this
     the activity's three Dapr attempts (1 s, 2 s apart) run out before a restarted executor is up."""
     loop = asyncio.get_running_loop()
     while True:
+        await incr(kv, handoff_attempts_key(payload["batch_id"]))   # metric: every send attempt
         try:
             return await a2a_handoff.send(payload)
         except a2a_handoff.HandoffError as e:
+            await incr(kv, handoff_failures_key(payload["batch_id"]))
             if loop.time() > deadline:
                 raise
             log.warning("handoff %s: %s; trying again in %.0f s", payload["batch_id"], e, POLL_SECONDS)
@@ -212,8 +222,7 @@ async def handoff(state: dict, deps: Deps) -> tuple[dict, dict]:
     span = trace.get_current_span()
     loop = asyncio.get_running_loop()
     deadline = loop.time() + HANDOFF_WAIT_SECONDS
-    sends = await incr(deps.kv, f"handoff_sends/{batch_id}")
-    status = await _send(payload, deadline)
+    status = await _send(deps.kv, payload, deadline)
     await maybe_crash(deps.kv, state["job_id"], "handoff", "after_send")
     executor_id = status.get("executor_instance_id", "")
     span.set_attribute("executor.instance_id", executor_id)
@@ -224,15 +233,39 @@ async def handoff(state: dict, deps: Deps) -> tuple[dict, dict]:
         if loop.time() > deadline:
             raise a2a_handoff.HandoffError(f"batch {batch_id} not done after {HANDOFF_WAIT_SECONDS:.0f} s: {status}")
         await asyncio.sleep(POLL_SECONDS)
-        sends = await incr(deps.kv, f"handoff_sends/{batch_id}")
-        status = await _send(payload, deadline)
+        status = await _send(deps.kv, payload, deadline)
     repeat = status.get("accepted_count", 0) > 1
     span.set_attribute("executor.accepted_count", status.get("accepted_count", 0))
-    span.set_attribute("handoff.sends", sends)
+    span.set_attribute("handoff.send_attempts", await _count(deps.kv, handoff_attempts_key(batch_id)))
     result = (f"batch {batch_id} → executor {executor_id}: accepted {status.get('accepted_count')}x, "
               f"{status.get('repeat_count')} repeat send(s) answered from the state store")
     return ({"executor_instance_id": executor_id, "executor_report": status},
             {"result": result + (" · ACCEPTED MORE THAN ONCE" if repeat else "")})
+
+
+async def _count(kv: Kv, key: str) -> int:
+    row = await kv.get(key)
+    return row[0] if row else 0
+
+
+async def handoff_metrics(kv: Kv, run_id: str, batch_id: str, executor_report: dict) -> dict:
+    """Eval metrics of the handoff, from the coordinator's state store and the executor's report:
+
+    handoff_send_attempts     every A2A send of the batch: first send, polls, re-sends after a
+                              restart, and attempts that failed
+    handoff_send_failures     attempts that got no batch status back (executor unreachable or erroring)
+    handoff_activity_runs     times the handoff activity started (> 1: re-run after a crash or a retry)
+    executor_accept_repeats   sends the executor answered from an already-accepted batch (polls and
+                              re-sends); the batch was not started again for any of them
+    batch_accepted_count      times the executor accepted (started) this batch: must be 1
+    dedup_hits                pay/remit calls the bank or outbox answered with the original
+    """
+    return {"handoff_send_attempts": await _count(kv, handoff_attempts_key(batch_id)),
+            "handoff_send_failures": await _count(kv, handoff_failures_key(batch_id)),
+            "handoff_activity_runs": await _count(kv, f"attempt/{run_id}/handoff"),
+            "executor_accept_repeats": executor_report.get("repeat_count", 0),
+            "batch_accepted_count": executor_report.get("accepted_count", 0),
+            "dedup_hits": executor_report.get("dedup_hits", 0)}
 
 
 async def reconcile(state: dict, deps: Deps) -> tuple[dict, dict]:
@@ -275,6 +308,11 @@ async def reconcile(state: dict, deps: Deps) -> tuple[dict, dict]:
                          and report["paid_cents"] == report["expected_cents"]
                          and not report["remit_missing"] and not report["remit_duplicated"]
                          and report["batch_accepted_count"] == 1)
+    report["metrics"] = await handoff_metrics(deps.kv, deps.run_id, state["batch_id"], executor_report)
+    span = trace.get_current_span()
+    for name, value in report["metrics"].items():
+        span.set_attribute(f"payrun.{name}", value)
+    span.set_attribute("payrun.reconciled", report["correct"])
     return {"reconcile": report}, {"result": prompts.counts_line(report, holds)}
 
 

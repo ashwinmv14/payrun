@@ -316,6 +316,7 @@ def final_reply(final: Mapping[str, Any], book: dict) -> str:
         f"time(s); {report.get('batch_repeat_sends', 0)} repeat send(s) answered from its state store. "
         f"Dedup hits at the bank/outbox: {report.get('dedup_hits', 0)}.",
         f"Payments per invoice: {counts}",
+        "Handoff metrics: " + ", ".join(f"{k} {v}" for k, v in (report.get("metrics") or {}).items()),
         f"Coordinator run `{final.get('run_id', '')}` · executor run `{final.get('executor_instance_id', '')}` · "
         f"exactly-once {'on' if executor.get('exactly_once', True) else 'OFF'}",
         "", "**Coordinator**", "", ledger.render(book),
