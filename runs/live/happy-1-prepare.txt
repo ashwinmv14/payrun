@@ -1,0 +1,26 @@
+[2mpayrun-ashwinkumar · agent[0m
+
+┌─ ⏸ agent ──────────────────────────────────────────────────────────────────┐
+│ Approve paying 17 invoices ($44,850.50)?                                   │
+│ **Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in     │
+│ total.                                                                     │
+│ **Held (3), not paid:**                                                    │
+│ - **INV-005** Cedar Facilities Services $4,250.00: duplicate of            │
+│ already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and       │
+│ amount                                                                     │
+│ - **INV-011** Keystone Electric $2,635.00: already in open batch           │
+│ BATCH-1201                                                                 │
+│ - **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies      │
+│ shares bank account SBX-ACCT-1004 with Delta Print Co                      │
+│                                                                            │
+│ _Summary: template (LLM failed: ValueError)_                               │
+│                                                                            │
+│                                                                            │
+│                                                                            │
+│ **Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.       │
+└────────────────────────────────────────────────────────────────────────────┘
+[1m? Choose one[0m [2m(↑/↓ to move, enter to confirm)[0m
+Error: this question needs an interactive terminal to answer
+
+Caused by:
+    Device not configured (os error 6)
