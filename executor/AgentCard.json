@@ -1,0 +1,60 @@
+{
+  "protocolVersion": "0.2.9",
+  "name": "payrun-executor",
+  "description": "Executes payment batches for payrun-coordinator. Accepts each batch once per batch id (a repeat returns the existing batch's status), pays each invoice as its own Diagrid Catalyst workflow activity against a sandbox bank with idempotency key batch id + invoice id, sends remittances to a sandbox outbox and reports a bank statement back. Called by the coordinator, not by people.",
+  "url": "http://localhost:8000/",
+  "agentFramework": "langgraph",
+  "preferredTransport": "JSONRPC",
+  "provider": {
+    "organization": "PayRun (built on Nasiko's brief-graph-diagrid)",
+    "url": "https://github.com/nasiko-ankit/brief-graph-diagrid"
+  },
+  "version": "0.2.0",
+  "capabilities": {
+    "streaming": true,
+    "pushNotifications": false,
+    "stateTransitionHistory": false,
+    "chat_agent": false,
+    "extensions": [
+      {
+        "uri": "urn:nasiko:a2a:resumable-tasks:v1",
+        "description": "Finishes a task interrupted by a restart when asked with GetTask",
+        "required": false
+      }
+    ]
+  },
+  "securitySchemes": {},
+  "security": [],
+  "defaultInputModes": [
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "text/plain"
+  ],
+  "skills": [
+    {
+      "id": "execute-payment-batch",
+      "name": "Execute payment batch",
+      "description": "Input: a payrun.batch JSON message (batch_id, coordinator_instance_id, invoices). Output: the batch status JSON; when done, the bank statement and the executor's ledger.",
+      "tags": [
+        "accounts payable",
+        "payments",
+        "exactly once",
+        "idempotency",
+        "a2a",
+        "durable",
+        "diagrid"
+      ],
+      "examples": [
+        "{\"type\": \"payrun.batch\", \"batch_id\": \"...\", \"coordinator_instance_id\": \"...\", \"invoices\": []}"
+      ],
+      "inputModes": [
+        "text/plain"
+      ],
+      "outputModes": [
+        "text/plain"
+      ]
+    }
+  ],
+  "supportsAuthenticatedExtendedCard": false
+}

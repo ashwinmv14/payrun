@@ -1,0 +1,64 @@
+{
+  "protocolVersion": "0.2.9",
+  "name": "payrun-coordinator",
+  "description": "Coordinates a durable accounts-payable payment run so every invoice is paid exactly once, even when an agent is killed mid-run. It selects this week's approved, due invoices, checks each in a Relate (Neo4j) graph for duplicates, shared vendor bank accounts and invoices already in another batch, holds the flagged ones and asks you to approve. Then it hands the batch to the payrun-executor agent over A2A with a handoff key (its Diagrid Catalyst workflow instance id), waits for the executor's bank statement and reconciles paid vs approved. The reply ends with both agents' ledgers: each step, which pod ran it, the attempt, and whether a re-run was a dedup hit. Synthetic data; the bank and outbox are sandboxes.",
+  "url": "http://localhost:8000/",
+  "agentFramework": "langgraph",
+  "preferredTransport": "JSONRPC",
+  "provider": {
+    "organization": "PayRun (built on Nasiko's brief-graph-diagrid)",
+    "url": "https://github.com/nasiko-ankit/brief-graph-diagrid"
+  },
+  "version": "0.2.0",
+  "capabilities": {
+    "streaming": true,
+    "pushNotifications": false,
+    "stateTransitionHistory": false,
+    "chat_agent": true,
+    "extensions": [
+      {
+        "uri": "urn:nasiko:a2a:resumable-tasks:v1",
+        "description": "Finishes a task interrupted by a restart when asked with GetTask",
+        "required": false
+      }
+    ]
+  },
+  "securitySchemes": {},
+  "security": [],
+  "defaultInputModes": [
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "text/plain"
+  ],
+  "skills": [
+    {
+      "id": "payment-run",
+      "name": "Payment run",
+      "description": "Prepare this week's payment run: select approved, due invoices, check them in a Relate graph, hold flagged ones with reasons, ask for approval, hand the batch to the executor, reconcile.",
+      "tags": [
+        "accounts payable",
+        "payments",
+        "exactly once",
+        "multi-agent",
+        "a2a",
+        "relate",
+        "neo4j",
+        "durable",
+        "diagrid"
+      ],
+      "examples": [
+        "Prepare this week's payment run",
+        "approve",
+        "cancel"
+      ],
+      "inputModes": [
+        "text/plain"
+      ],
+      "outputModes": [
+        "text/plain"
+      ]
+    }
+  ],
+  "supportsAuthenticatedExtendedCard": false
+}

@@ -1,0 +1,64 @@
+{
+  "label": "2agents-durable-crash",
+  "at": "2026-12-11T20:28:49.395307+00:00",
+  "batches": {
+    "payrun-ctx-877e34b1-d3a9e837": {
+      "status": "done",
+      "batch_accepted_count": 1,
+      "repeat_sends": 14,
+      "coordinator_handoff_sends": 15,
+      "payments_per_invoice": {
+        "INV-001": 1,
+        "INV-002": 1,
+        "INV-003": 1,
+        "INV-004": 1,
+        "INV-006": 1,
+        "INV-007": 1,
+        "INV-008": 1,
+        "INV-009": 1,
+        "INV-010": 1,
+        "INV-012": 1,
+        "INV-013": 1,
+        "INV-014": 1,
+        "INV-015": 1,
+        "INV-017": 1,
+        "INV-018": 1,
+        "INV-019": 1,
+        "INV-020": 1
+      },
+      "remits_per_invoice": {
+        "INV-001": 1,
+        "INV-002": 1,
+        "INV-003": 1,
+        "INV-004": 1,
+        "INV-006": 1,
+        "INV-007": 1,
+        "INV-008": 1,
+        "INV-009": 1,
+        "INV-010": 1,
+        "INV-012": 1,
+        "INV-013": 1,
+        "INV-014": 1,
+        "INV-015": 1,
+        "INV-017": 1,
+        "INV-018": 1,
+        "INV-019": 1,
+        "INV-020": 1
+      },
+      "paid_cents": 4485050,
+      "dedup_hits": [
+        "pay:INV-007"
+      ],
+      "steps_run_more_than_once": [
+        [
+          "pay:INV-007",
+          2
+        ]
+      ],
+      "executor_processes": [
+        "1e925b",
+        "db74c9"
+      ]
+    }
+  }
+}

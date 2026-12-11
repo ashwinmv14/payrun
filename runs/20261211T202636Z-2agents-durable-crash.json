@@ -1,0 +1,169 @@
+{
+  "label": "2agents-durable-crash",
+  "context_id": "ctx-a8d1ad61",
+  "started": "2026-12-11T20:26:16.495963+00:00",
+  "settings": {
+    "COORDINATOR_CRASH_AT": "handoff:after_send",
+    "EXECUTOR_CRASH_AT": "pay:INV-007:after_effect",
+    "EXACTLY_ONCE": "",
+    "BANK_FAIL": ""
+  },
+  "durable": true,
+  "turns": [
+    {
+      "sent": "Prepare this week's payment run",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 2.79,
+      "at": "2026-12-11T20:26:19.314185+00:00"
+    },
+    {
+      "sent": "approve",
+      "error": "RemoteProtocolError: Server disconnected without sending a response.",
+      "seconds": 1.03,
+      "at": "2026-12-11T20:26:20.345126+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_COMPLETED",
+      "text": "Your payment run was interrupted and could not be resumed. Nothing more will be paid by it; check the ledger before starting a new run.",
+      "seconds": 6.01,
+      "at": "2026-12-11T20:26:33.802970+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 2.35,
+      "at": "2026-12-11T20:26:36.177169+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "Reply **approve** to pay these invoices, or **cancel**.\n\n**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 0.02,
+      "at": "2026-12-11T20:26:36.233021+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "Reply **approve** to pay these invoices, or **cancel**.\n\n**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 0.02,
+      "at": "2026-12-11T20:26:36.263988+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "Reply **approve** to pay these invoices, or **cancel**.\n\n**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 0.01,
+      "at": "2026-12-11T20:26:36.288535+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "Reply **approve** to pay these invoices, or **cancel**.\n\n**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 0.01,
+      "at": "2026-12-11T20:26:36.310031+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "Reply **approve** to pay these invoices, or **cancel**.\n\n**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 0.01,
+      "at": "2026-12-11T20:26:36.330270+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "Reply **approve** to pay these invoices, or **cancel**.\n\n**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 0.01,
+      "at": "2026-12-11T20:26:36.353995+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "Reply **approve** to pay these invoices, or **cancel**.\n\n**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 0.01,
+      "at": "2026-12-11T20:26:36.376850+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "Reply **approve** to pay these invoices, or **cancel**.\n\n**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 0.01,
+      "at": "2026-12-11T20:26:36.399820+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "Reply **approve** to pay these invoices, or **cancel**.\n\n**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 0.02,
+      "at": "2026-12-11T20:26:36.428281+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "Reply **approve** to pay these invoices, or **cancel**.\n\n**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 0.01,
+      "at": "2026-12-11T20:26:36.448428+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "Reply **approve** to pay these invoices, or **cancel**.\n\n**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 0.01,
+      "at": "2026-12-11T20:26:36.468349+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "Reply **approve** to pay these invoices, or **cancel**.\n\n**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 0.01,
+      "at": "2026-12-11T20:26:36.487286+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "Reply **approve** to pay these invoices, or **cancel**.\n\n**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 0.01,
+      "at": "2026-12-11T20:26:36.505916+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "Reply **approve** to pay these invoices, or **cancel**.\n\n**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 0.01,
+      "at": "2026-12-11T20:26:36.523748+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "Reply **approve** to pay these invoices, or **cancel**.\n\n**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 0.01,
+      "at": "2026-12-11T20:26:36.543103+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "Reply **approve** to pay these invoices, or **cancel**.\n\n**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 0.01,
+      "at": "2026-12-11T20:26:36.561773+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "Reply **approve** to pay these invoices, or **cancel**.\n\n**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 0.01,
+      "at": "2026-12-11T20:26:36.580135+00:00"
+    },
+    {
+      "sent": "status",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "text": "Reply **approve** to pay these invoices, or **cancel**.\n\n**Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.\n**Held (3), not paid:**\n- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount\n- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201\n- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co\n\n_Summary: template (no LLM configured)_\n\n\n\n**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.",
+      "seconds": 0.01,
+      "at": "2026-12-11T20:26:36.597405+00:00"
+    }
+  ],
+  "recovery_seconds_from_cut_to_delivery": 16.25,
+  "finished": "2026-12-11T20:26:36.597413+00:00"
+}

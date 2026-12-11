@@ -1,0 +1,287 @@
+"""PayRun: the three graph checks, the idempotent sandbox bank, the coordinator → executor handoff,
+and full in-process runs of both agents (the handoff calls the executor agent directly)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+import asyncio
+
+import bank
+import card
+import graphdb
+import handoff
+import steps
+from batch import BatchAgent
+from graph import COMPLETED, PayRunAgent, Recovery
+from store import MEMORY
+
+TP = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
+CTX = "ctx-1"
+
+
+@pytest.fixture(autouse=True)
+def clean(monkeypatch):
+    MEMORY.clear()
+    monkeypatch.setenv("BANK_DELAY_SECONDS", "0")
+    monkeypatch.delenv("EXACTLY_ONCE", raising=False)
+    monkeypatch.delenv("BANK_FAIL", raising=False)
+    monkeypatch.delenv("CRASH_AT", raising=False)
+    monkeypatch.setattr(steps, "RETRY_SECONDS", 0)
+    monkeypatch.setattr(steps, "POLL_SECONDS", 0.01)
+    executor = BatchAgent()
+
+    async def send(payload, **_):
+        exec_deps = steps.Deps(llm=None, model="m", kv=MEMORY, traceparent=TP, today="x")
+        return json.loads((await executor.answer(json.dumps(payload), payload["batch_id"], exec_deps)).reply)
+
+    monkeypatch.setattr(handoff, "send", send)
+    yield executor
+    MEMORY.clear()
+
+
+def deps(llm=None) -> steps.Deps:
+    return steps.Deps(llm=llm, model="m", kv=MEMORY, traceparent=TP, today="2026-12-11")
+
+
+INVOICE = {"id": "INV-007", "vendor": "Granite Legal LLP", "account": "SBX-ACCT-1007", "amount": 540000,
+           "number": "GL-2025-131"}
+
+
+# --- the checks ------------------------------------------------------------------------------------
+
+def test_the_three_checks_hold_exactly_the_planted_invoices():
+    holds = graphdb.checks()
+    assert sorted(holds) == ["INV-005", "INV-011", "INV-016"]
+    assert "duplicate of already-paid invoice INV-008" in holds["INV-005"][0]
+    assert "already in open batch BATCH-1201" in holds["INV-011"][0]
+    assert "shares bank account SBX-ACCT-1004" in holds["INV-016"][0]
+
+
+def test_select_reads_twenty_approved_invoices_from_the_graph():
+    invoices = graphdb.approved_invoices()
+    assert [i["id"] for i in invoices] == [f"INV-{n:03d}" for n in range(1, 21)]
+
+
+# --- the bank --------------------------------------------------------------------------------------
+
+async def test_a_repeated_payment_with_the_same_key_returns_the_original_confirmation():
+    first = await bank.pay(MEMORY, "run-1", INVOICE)
+    again = await bank.pay(MEMORY, "run-1", INVOICE)
+    assert not first["dedup_hit"] and again["dedup_hit"]
+    assert again["confirmation"] == first["confirmation"]
+    assert len(await bank.transfers(MEMORY, "run-1", "INV-007")) == 1
+
+
+async def test_without_exactly_once_a_repeat_pays_twice():
+    env = {"EXACTLY_ONCE": "off", "BANK_DELAY_SECONDS": "0"}
+    await bank.pay(MEMORY, "run-1", INVOICE, env=env)
+    again = await bank.pay(MEMORY, "run-1", INVOICE, env=env)
+    assert not again["dedup_hit"]
+    assert len(await bank.transfers(MEMORY, "run-1", "INV-007")) == 2
+
+
+async def test_another_run_is_another_key():
+    await bank.pay(MEMORY, "run-1", INVOICE)
+    other = await bank.pay(MEMORY, "run-2", INVOICE)
+    assert not other["dedup_hit"]
+
+
+async def test_a_pay_step_that_runs_again_after_its_effect_is_a_dedup_hit_in_the_ledger():
+    """The activity re-run after a crash in the after_effect window: same run id, same invoice."""
+    state = {"job_id": "job-1", "batch_id": "run-1", "invoices": [INVOICE], "to_pay": ["INV-007"]}
+    d = steps.Deps(llm=None, model="m", kv=MEMORY, traceparent=TP, today="x", run_id="run-1", start_boot="old")
+    first = await steps.run_step("pay:INV-007", state, d, steps.pay("INV-007"), "INV-007")
+    again = await steps.run_step("pay:INV-007", state, d, steps.pay("INV-007"), "INV-007")
+    assert again["payments"]["INV-007"]["confirmation"] == first["payments"]["INV-007"]["confirmation"]
+    entries = (await MEMORY.get("ledger/job-1"))[0]["entries"]
+    assert [(e["attempt"], e["dedup_hit"], e["resumed"]) for e in entries] == [(1, False, True), (2, True, True)]
+    assert len(await bank.transfers(MEMORY, "run-1", "INV-007")) == 1
+
+
+# --- full runs -------------------------------------------------------------------------------------
+
+async def run_job(agent: PayRunAgent, *answers: str) -> list[str]:
+    replies = [(await agent.answer("Prepare this week's payment run", CTX, deps())).reply]
+    for answer in answers:
+        replies.append((await agent.answer(answer, CTX, deps())).reply)
+    return replies
+
+
+async def test_full_run_without_an_llm_uses_the_template_and_pays_17_once():
+    agent = PayRunAgent()
+    first = await agent.answer("Prepare this week's payment run", CTX, deps())
+    assert "Approve paying 17 invoices" in first.reply
+    assert "template (no LLM configured)" in first.reply
+    assert [o["label"] for o in first.question["options"]] == ["approve", "cancel"]
+    done = (await agent.answer("approve", CTX, deps())).reply
+    assert "17 paid once, 0 skipped, 3 held" in done
+    assert "Reconciled: every approved invoice paid exactly once." in done
+    assert "accepted by the executor 1 time(s)" in done
+    assert "| pay:INV-007 |" in done and "| pay:INV-005 |" not in done
+    assert "| handoff |" in done
+
+
+async def test_an_llm_failure_falls_back_to_the_template():
+    class Broken:
+        class chat:
+            class completions:
+                @staticmethod
+                async def create(**kwargs):
+                    raise ConnectionError("router down")
+
+    agent = PayRunAgent()
+    first = await agent.answer("Prepare this week's payment run", CTX, deps(llm=Broken()))
+    assert "template (LLM failed: ConnectionError)" in first.reply
+    assert "Approve paying 17 invoices" in first.reply
+
+
+async def test_cancel_pays_nothing():
+    replies = await run_job(PayRunAgent(), "cancel")
+    assert "No invoice was paid" in replies[-1]
+
+
+async def test_an_unclear_answer_asks_again():
+    replies = await run_job(PayRunAgent(), "maybe", "approve")
+    assert "Reply **approve**" in replies[1]
+    assert "17 paid once" in replies[2]
+
+
+async def test_bank_errors_are_retried_and_the_third_marks_the_invoice_failed(monkeypatch):
+    monkeypatch.setenv("BANK_FAIL", "INV-002:2")
+    assert "17 paid once, 0 skipped" in (await run_job(PayRunAgent(), "approve"))[-1]
+    MEMORY.clear()
+    monkeypatch.setenv("BANK_FAIL", "INV-002:3")
+    done = (await run_job(PayRunAgent(), "approve"))[-1]
+    assert "16 paid once, 0 skipped, 3 held" in done and "FAILED: INV-002" in done
+
+
+class LostReplyRunner:
+    """A durable runner whose first run 2 'dies with the pod'; Catalyst finishes it elsewhere."""
+
+    def __init__(self, graph):
+        self.graph = graph
+        self.finished: dict = {}
+
+    def new_run_id(self, thread_id: str) -> str:
+        return f"payrun-{thread_id}-{len(self.finished)}"
+
+    async def run(self, values, thread_id, turn, run_id):
+        from graph import PORTABLE_KEY
+        final = await self.graph.ainvoke(values, {"configurable": {PORTABLE_KEY: turn}})
+        self.finished[run_id] = final
+        if values["phase"] == "approved":
+            raise ConnectionError("pod died before the reply was sent")
+        return final
+
+    async def recover(self, run_id):
+        return Recovery(COMPLETED, self.finished[run_id])
+
+    def shutdown(self):
+        pass
+
+
+async def test_a_run_finished_after_a_restart_is_delivered_by_the_next_message_without_new_work():
+    agent = PayRunAgent(clients=lambda: (None, MEMORY), durable=LostReplyRunner)
+    await agent.answer("Prepare this week's payment run", CTX, deps())
+    with pytest.raises(ConnectionError):
+        await agent.answer("approve", CTX, deps())
+    delivered = (await agent.answer("anything", CTX, deps())).reply
+    assert "17 paid once, 0 skipped, 3 held" in delivered
+    assert "Recovered after a restart" in delivered
+
+
+def test_card_json_matches_the_served_card():
+    root = Path(__file__).resolve().parent.parent
+    for role, path in card.CARD_FILES.items():
+        doc = json.loads((root / path).read_text())
+        r = card.ROLES[role]
+        assert (doc["name"], doc["description"], doc["version"]) == (r["name"], r["description"], card.AGENT_VERSION)
+        skill = doc["skills"][0]
+        assert (skill["id"], skill["name"], skill["description"]) == (r["skill_id"], r["skill_name"],
+                                                                       r["skill_description"])
+        assert doc["capabilities"]["streaming"] is True
+
+
+# --- the handoff -----------------------------------------------------------------------------------
+
+def batch(batch_id="payrun-ctx-abc"):
+    invoices = [i for i in graphdb.approved_invoices() if i["id"] not in ("INV-005", "INV-011", "INV-016")]
+    return {"type": handoff.BATCH_TYPE, "batch_id": batch_id, "coordinator_instance_id": batch_id,
+            "invoices": invoices}
+
+
+async def wait_done(batch_id):
+    for _ in range(500):
+        status = await handoff.send(batch(batch_id))
+        if status["status"] == "done":
+            return status
+        await asyncio.sleep(0.01)
+    raise AssertionError("batch did not finish")
+
+
+async def test_the_executor_accepts_a_batch_once_and_answers_repeats_from_the_state_store():
+    first = await handoff.send(batch())
+    again = await handoff.send(batch())
+    assert first["accepted_count"] == 1 and again["accepted_count"] == 1 and again["repeat_count"] == 1
+    done = await wait_done("payrun-ctx-abc")
+    assert done["accepted_count"] == 1
+    statement = done["result"]["statement"]
+    assert len(statement) == 17 and all(len(s["transfers"]) == 1 and s["emails"] == 1 for s in statement.values())
+
+
+async def test_a_coordinator_that_resends_after_a_restart_does_not_start_a_second_batch():
+    """handoff:after_send: the re-run handoff activity sends the same batch_id again."""
+    state = {"job_id": "job-c", "batch_id": "payrun-ctx-r", "coordinator_instance_id": "payrun-ctx-r",
+             "invoices": graphdb.approved_invoices(), "to_pay": [i["id"] for i in batch()["invoices"]]}
+    d = steps.Deps(llm=None, model="m", kv=MEMORY, traceparent=TP, today="x", run_id="payrun-ctx-r")
+    await handoff.send(steps.batch_payload(state))          # the send before the crash
+    update, _ = await steps.handoff(state, d)               # the re-run on the new pod
+    assert update["executor_report"]["accepted_count"] == 1
+    assert update["executor_report"]["repeat_count"] >= 1
+    statement = update["executor_report"]["result"]["statement"]
+    assert {iid: len(s["transfers"]) for iid, s in statement.items()} == {iid: 1 for iid in statement}
+
+
+async def test_an_executor_restarted_mid_batch_restarts_the_run_and_pays_nothing_twice(clean):
+    first = clean
+    await handoff.send(batch("payrun-ctx-x"))
+    await asyncio.sleep(0)                      # let the batch start
+    task = first._local["payrun-ctx-x"]
+    task.cancel()                               # the process died mid-batch
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    first._local.clear()                        # a new process knows no running batch
+    done = await wait_done("payrun-ctx-x")
+    assert done["accepted_count"] == 1
+    assert all(len(s["transfers"]) == 1 for s in done["result"]["statement"].values())
+
+
+async def test_without_exactly_once_a_resend_starts_a_second_batch_and_pays_twice(monkeypatch):
+    monkeypatch.setenv("EXACTLY_ONCE", "off")
+    await handoff.send(batch("payrun-ctx-off"))
+    second = await handoff.send(batch("payrun-ctx-off"))
+    assert second["accepted_count"] == 2
+
+
+async def test_the_handoff_waits_out_an_executor_that_is_restarting(monkeypatch):
+    """Found in the first local crash run: the coordinator's re-run handoff hit an executor that was
+    itself restarting, used up Dapr's three quick attempts and the coordinator workflow failed."""
+    real = handoff.send
+    down = {"left": 2}
+
+    async def flaky(payload, **kw):
+        if down["left"]:
+            down["left"] -= 1
+            raise handoff.HandoffError("executor handoff failed: ConnectError")
+        return await real(payload, **kw)
+
+    monkeypatch.setattr(handoff, "send", flaky)
+    state = {"job_id": "job-f", "batch_id": "payrun-ctx-f", "coordinator_instance_id": "payrun-ctx-f",
+             "invoices": graphdb.approved_invoices(), "to_pay": [i["id"] for i in batch()["invoices"]]}
+    d = steps.Deps(llm=None, model="m", kv=MEMORY, traceparent=TP, today="x", run_id="payrun-ctx-f")
+    update, _ = await steps.handoff(state, d)
+    assert update["executor_report"]["status"] == "done" and update["executor_report"]["accepted_count"] == 1

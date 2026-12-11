@@ -1,0 +1,49 @@
+{
+  "_note": "Synthetic data for the PayRun demo. Amounts are in cents. Bank accounts are sandbox ids, not real accounts. Three problems are planted: INV-005 duplicates already-paid INV-008 (same vendor and amount); INV-011 is already in open batch BATCH-1201; V12 shares V04's bank account (V12 has INV-016 due).",
+  "vendors": [
+    {"id": "V01", "name": "Acme Office Supply", "account": "SBX-ACCT-1001"},
+    {"id": "V02", "name": "Bayview Logistics", "account": "SBX-ACCT-1002"},
+    {"id": "V03", "name": "Cedar Facilities Services", "account": "SBX-ACCT-1003"},
+    {"id": "V04", "name": "Delta Print Co", "account": "SBX-ACCT-1004"},
+    {"id": "V05", "name": "Evergreen IT Services", "account": "SBX-ACCT-1005"},
+    {"id": "V06", "name": "Foxtail Catering", "account": "SBX-ACCT-1006"},
+    {"id": "V07", "name": "Granite Legal LLP", "account": "SBX-ACCT-1007"},
+    {"id": "V08", "name": "Harbor Janitorial", "account": "SBX-ACCT-1008"},
+    {"id": "V09", "name": "Ironwood Software", "account": "SBX-ACCT-1009"},
+    {"id": "V10", "name": "Juniper Marketing", "account": "SBX-ACCT-1010"},
+    {"id": "V11", "name": "Keystone Electric", "account": "SBX-ACCT-1011"},
+    {"id": "V12", "name": "Northline Supplies", "account": "SBX-ACCT-1004"}
+  ],
+  "past_invoices": [
+    {"id": "P-01", "vendor": "V03", "number": "INV-008", "amount": 425000, "payment": "PAY-0901", "paid": "2026-11-20"},
+    {"id": "P-02", "vendor": "V01", "number": "AOS-7781", "amount": 89000, "payment": "PAY-0902", "paid": "2026-11-20"},
+    {"id": "P-03", "vendor": "V05", "number": "EIT-3310", "amount": 1200000, "payment": "PAY-0903", "paid": "2026-11-27"},
+    {"id": "P-04", "vendor": "V07", "number": "GL-2025-114", "amount": 650000, "payment": "PAY-0904", "paid": "2026-11-27"},
+    {"id": "P-05", "vendor": "V09", "number": "IWS-5521", "amount": 299000, "payment": "PAY-0905", "paid": "2026-12-04"}
+  ],
+  "batches": [
+    {"id": "BATCH-1201", "status": "open", "invoices": ["INV-011"]}
+  ],
+  "invoices": [
+    {"id": "INV-001", "vendor": "V01", "number": "AOS-7802", "amount": 112500, "due": "2026-12-14"},
+    {"id": "INV-002", "vendor": "V02", "number": "BL-44120", "amount": 348000, "due": "2026-12-14"},
+    {"id": "INV-003", "vendor": "V03", "number": "CFS-1188", "amount": 215000, "due": "2026-12-14"},
+    {"id": "INV-004", "vendor": "V05", "number": "EIT-3342", "amount": 980000, "due": "2026-12-15"},
+    {"id": "INV-005", "vendor": "V03", "number": "INV-008-A", "amount": 425000, "due": "2026-12-15"},
+    {"id": "INV-006", "vendor": "V06", "number": "FC-0912", "amount": 76050, "due": "2026-12-15"},
+    {"id": "INV-007", "vendor": "V07", "number": "GL-2025-131", "amount": 540000, "due": "2026-12-15"},
+    {"id": "INV-008", "vendor": "V08", "number": "HJ-3307", "amount": 182000, "due": "2026-12-16"},
+    {"id": "INV-009", "vendor": "V09", "number": "IWS-5560", "amount": 299000, "due": "2026-12-16"},
+    {"id": "INV-010", "vendor": "V10", "number": "JM-118", "amount": 410000, "due": "2026-12-16"},
+    {"id": "INV-011", "vendor": "V11", "number": "KE-2290", "amount": 263500, "due": "2026-12-16"},
+    {"id": "INV-012", "vendor": "V01", "number": "AOS-7815", "amount": 64000, "due": "2026-12-17"},
+    {"id": "INV-013", "vendor": "V02", "number": "BL-44187", "amount": 127500, "due": "2026-12-17"},
+    {"id": "INV-014", "vendor": "V06", "number": "FC-0930", "amount": 91000, "due": "2026-12-17"},
+    {"id": "INV-015", "vendor": "V08", "number": "HJ-3321", "amount": 182000, "due": "2026-12-17"},
+    {"id": "INV-016", "vendor": "V12", "number": "NS-0004", "amount": 870000, "due": "2026-12-18"},
+    {"id": "INV-017", "vendor": "V10", "number": "JM-121", "amount": 155000, "due": "2026-12-18"},
+    {"id": "INV-018", "vendor": "V11", "number": "KE-2301", "amount": 98000, "due": "2026-12-18"},
+    {"id": "INV-019", "vendor": "V05", "number": "EIT-3350", "amount": 475000, "due": "2026-12-18"},
+    {"id": "INV-020", "vendor": "V09", "number": "IWS-5577", "amount": 130000, "due": "2026-12-18"}
+  ]
+}
