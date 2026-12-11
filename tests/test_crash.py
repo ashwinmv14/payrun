@@ -55,3 +55,13 @@ async def test_another_job_crashes_again_and_an_unset_switch_never_exits():
     with pytest.raises(Exited):
         await maybe_crash(MEMORY, "job-2", "check", "before", env=env, exit_process=fake_exit)
     await maybe_crash(MEMORY, "job-3", "check", "before", env={}, exit_process=fake_exit)
+
+
+async def test_a_crash_is_recorded_in_the_run_ledger_once_with_its_time_and_pod():
+    env = {CRASH_ENV: "pay:INV-007:after_effect"}
+    with pytest.raises(Exited):
+        await maybe_crash(MEMORY, "job-1", "pay:INV-007", "after_effect", env=env, exit_process=fake_exit)
+    await maybe_crash(MEMORY, "job-1", "pay:INV-007", "after_effect", env=env, exit_process=fake_exit)
+    entries = (await MEMORY.get("ledger/job-1"))[0]["entries"]
+    assert [e["step"] for e in entries] == ["crash"]
+    assert "pay:INV-007" in entries[0]["result"] and entries[0]["at"].endswith("Z") and entries[0]["host"]

@@ -318,3 +318,10 @@ def test_on_nasiko_the_executor_is_reached_through_the_platform_proxy_on_the_int
     assert handoff.auth_headers(env) == {"Authorization": "Bearer ngt_x"}
     assert handoff.executor_url({**env, "EXECUTOR_URL": "http://localhost:8001/"}) == "http://localhost:8001/"
     assert handoff.executor_url({}) == handoff.DEFAULT_URL and handoff.auth_headers({}) == {}
+
+
+def test_pay_delay_seconds_sets_the_sleep_before_each_bank_payment():
+    assert bank._delay({"PAY_DELAY_SECONDS": "3"}) == 3.0
+    assert bank._delay({"PAY_DELAY_SECONDS": "3", "BANK_DELAY_SECONDS": "0"}) == 3.0
+    assert bank._delay({"BANK_DELAY_SECONDS": "0"}) == 0.0
+    assert bank._delay({}) == bank.DEFAULT_DELAY_SECONDS

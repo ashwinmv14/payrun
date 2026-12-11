@@ -40,18 +40,23 @@ async def read(kv: Kv, job_id: str) -> dict:
     return row[0] if row else empty()
 
 
+def now() -> str:
+    """UTC with milliseconds, so recovery times can be measured from the ledger alone."""
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+
+
 async def record(kv: Kv, job_id: str, entry: dict) -> None:
-    full = {"boot": BOOT, "host": host(), "at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), **entry}
+    full = {"boot": BOOT, "host": host(), "at": now(), **entry}
     await update(kv, key(job_id), lambda value: {**(value or empty()),
                                                 "entries": [*(value or empty())["entries"], full]}, None)
 
 
 def render(ledger: dict) -> str:
     """The ledger as a table for the chat."""
-    lines = ["| # | Step | Pod (process) | Attempt | Resumed after restart | Dedup hit | Result |",
-             "|---|---|---|---|---|---|---|"]
+    lines = ["| # | Time (UTC) | Step | Pod (process) | Attempt | Resumed after restart | Dedup hit | Result |",
+             "|---|---|---|---|---|---|---|---|"]
     for n, e in enumerate(ledger["entries"], 1):
-        lines.append(f"| {n} | {e['step']} | {e['host']} ({e['boot']}) | {e.get('attempt', 1)} | "
+        lines.append(f"| {n} | {e.get('at', '')[11:23]} | {e['step']} | {e['host']} ({e['boot']}) | {e.get('attempt', 1)} | "
                      f"{'yes' if e.get('resumed') else ''} | {'yes' if e.get('dedup_hit') else ''} | "
                      f"{e.get('result', '')} |")
     return "\n".join(lines)

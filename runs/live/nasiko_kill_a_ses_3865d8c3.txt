@@ -1,0 +1,17 @@
+[user] Prepare this week's payment run
+[assistant] **Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.
+**Held (3), not paid:**
+- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount
+- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201
+- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co
+
+_Summary: template (LLM failed: ValueError)_
+
+
+
+**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.
+[user] approve
+[user] status
+[assistant] Your payment run is still finishing after a restart. Send any message in a minute and I'll deliver its result.
+[user] status
+[assistant] Your payment run is still finishing after a restart. Send any message in a minute and I'll deliver its result.

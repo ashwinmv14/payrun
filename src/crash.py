@@ -63,9 +63,13 @@ async def maybe_crash(kv: Kv, job_id: str, step: str, when: str, *, env: Mapping
     if at != when or not matches(target, step):
         return
     try:
-        await kv.put(_key(job_id, target, at), {"boot": ledger.BOOT, "step": step}, if_match=0)
+        await kv.put(_key(job_id, target, at), {"boot": ledger.BOOT, "step": step, "at": ledger.now()},
+                     if_match=0)
     except KvConflict:
         return  # this job already crashed here once; the re-run goes through
+    # The crash is evidence too: its time and pod go in the run's ledger (state store), not only logs.
+    await ledger.record(kv, job_id, {"step": "crash", "result": f"CRASH_AT={target}:{at}: process exiting "
+                                     f"in step {step}", "attempt": 1})
     log.warning("CRASH_AT=%s:%s: exiting process %s at %s of step %s, job %s",
                 target, at, ledger.BOOT, when, step, job_id)
     telemetry.flush()

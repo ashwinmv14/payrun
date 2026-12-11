@@ -46,7 +46,9 @@ def idempotency_key(run_id: str, invoice_id: str) -> str:
 
 
 def _delay(env: Mapping[str, str]) -> float:
-    return float(env.get("BANK_DELAY_SECONDS", DEFAULT_DELAY_SECONDS))
+    """Seconds to sleep before each bank payment: PAY_DELAY_SECONDS, else BANK_DELAY_SECONDS."""
+    raw = env.get("PAY_DELAY_SECONDS", "").strip() or env.get("BANK_DELAY_SECONDS", "").strip()
+    return float(raw) if raw else DEFAULT_DELAY_SECONDS
 
 
 def _now() -> str:
