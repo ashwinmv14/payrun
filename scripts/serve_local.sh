@@ -10,7 +10,7 @@ LOG="$2"
 mkdir -p ../runs/kv
 rm -f "../runs/kv/STOP-$ROLE"
 if [ "$3" = "durable" ]; then
-  set -a; . ../.env; set +a
+  set -a; . "${PAYRUN_ENV_FILE:-../.env}"; set +a
   if [ "$ROLE" = "executor" ]; then export DAPR_API_TOKEN="$EXECUTOR_DAPR_API_TOKEN"; fi
 else
   unset DAPR_HTTP_ENDPOINT DAPR_GRPC_ENDPOINT DAPR_API_TOKEN
