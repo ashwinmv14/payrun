@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from collections.abc import Awaitable, Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -54,7 +55,9 @@ log = logging.getLogger("payrun.steps")
 MAX_ATTEMPTS = 3          # Dapr's activity retry policy in diagrid.agent.langgraph
 RETRY_SECONDS = 1.0       # in-process retries only
 LLM_TIMEOUT_SECONDS = 30.0
-POLL_SECONDS = 2.0        # coordinator: how often it re-sends the batch while waiting for the report
+# Coordinator: how often it re-sends the batch while waiting for the report. On Nasiko every send is one
+# agent-to-agent call, and a conversation allows 20 (NASIKO_FLOW_MAX_FAN_OUT), so polls must be sparse.
+POLL_SECONDS = float(os.environ.get("POLL_INTERVAL_SECONDS", "").strip() or 2.0)
 HANDOFF_WAIT_SECONDS = 600.0
 COORDINATOR, EXECUTOR = "coordinator", "executor"
 
