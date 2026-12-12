@@ -1,0 +1,6 @@
+WATCH_START 2026-12-12T00:22:10.994 agent=payrun-executor-ashwinkumar delay=15s known=0
+ACCEPT_SEEN 2026-12-12T00:25:09.369 accepted batch payrun-ses_b862576fdd854bf2a95167fafaa21dc5-54eb9437
+2026-12-12T00:25:08.897 INFO  [loki] accepted batch payrun-ses_b862576fdd854bf2a95167fafaa21dc5-54eb9437 (17 invoices) as run exec-payrun-ses_b862576fdd854bf2a95167fafaa21dc5-54eb9437
+RESTART_SENT 2026-12-12T00:25:24.677
+Restarted: payrun-executor-ashwinkumar
+RESTART_RETURNED 2026-12-12T00:25:25.174

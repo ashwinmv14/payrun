@@ -1,0 +1,71 @@
+[user] Prepare this week's payment run
+[assistant] **Payment run:** 17 of 20 approved, due invoices to pay, $44,850.50 in total.
+**Held (3), not paid:**
+- **INV-005** Cedar Facilities Services $4,250.00: duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount
+- **INV-011** Keystone Electric $2,635.00: already in open batch BATCH-1201
+- **INV-016** Northline Supplies $8,700.00: vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co
+
+_Summary: template (LLM failed: ValueError)_
+
+
+
+**Approve paying 17 invoices ($44,850.50)?** Reply approve / cancel.
+[user] approve
+[assistant] **17 paid once, 0 skipped, 3 held: INV-005 duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount; INV-011 already in open batch BATCH-1201; INV-016 vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co**
+
+Paid $44,850.50 of $44,850.50 expected. Reconciled: every approved invoice paid exactly once.
+Batch `payrun-ses_29049c5a40a64fa3b379d99f569f7456-fde08442` accepted by the executor 1 time(s); 7 repeat send(s) answered from its state store. Dedup hits at the bank/outbox: 0.
+Payments per invoice: INV-001×1, INV-002×1, INV-003×1, INV-004×1, INV-005×0, INV-006×1, INV-007×1, INV-008×1, INV-009×1, INV-010×1, INV-011×0, INV-012×1, INV-013×1, INV-014×1, INV-015×1, INV-016×0, INV-017×1, INV-018×1, INV-019×1, INV-020×1
+Handoff metrics: handoff_send_attempts 8, handoff_send_failures 0, handoff_activity_runs 1, executor_accept_repeats 7, batch_accepted_count 1, dedup_hits 0
+Coordinator run `payrun-ses_29049c5a40a64fa3b379d99f569f7456-fde08442` · executor run `exec-payrun-ses_29049c5a40a64fa3b379d99f569f7456-fde08442` · exactly-once on
+
+**Coordinator**
+
+| # | Time (UTC) | Step | Pod (process) | Attempt | Resumed after restart | Dedup hit | Result |
+|---|---|---|---|---|---|---|---|
+| 1 | 00:52:36.718 | select | nasiko-f96b60e2-48e8-46d2-a517-373c604b9150 (16e4e5) | 1 |  |  | 20 approved, due ($60,435.50) |
+| 2 | 00:52:37.023 | check | nasiko-f96b60e2-48e8-46d2-a517-373c604b9150 (16e4e5) | 1 |  |  | 17 to pay, 3 held |
+| 3 | 00:52:39.280 | propose | nasiko-f96b60e2-48e8-46d2-a517-373c604b9150 (16e4e5) | 1 |  |  | summary: template (LLM failed: ValueError) |
+| 4 | 00:54:01.179 | handoff | nasiko-f96b60e2-48e8-46d2-a517-373c604b9150 (16e4e5) | 1 |  |  | batch payrun-ses_29049c5a40a64fa3b379d99f569f7456-fde08442 → executor exec-payrun-ses_29049c5a40a64fa3b379d99f569f7456-fde08442: accepted 1x, 7 repeat send(s) answered from the state store |
+| 5 | 00:54:01.728 | reconcile | nasiko-f96b60e2-48e8-46d2-a517-373c604b9150 (16e4e5) | 1 |  |  | 17 paid once, 0 skipped, 3 held: INV-005 duplicate of already-paid invoice INV-008 (PAY-0901, 2026-11-20): same vendor and amount; INV-011 already in open batch BATCH-1201; INV-016 vendor Northline Supplies shares bank account SBX-ACCT-1004 with Delta Print Co |
+
+**Executor**
+
+| # | Time (UTC) | Step | Pod (process) | Attempt | Resumed after restart | Dedup hit | Result |
+|---|---|---|---|---|---|---|---|
+| 1 | 00:52:53.205 | pay:INV-001 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (6b4afa) | 1 |  |  | paid SBX-PAY-6544E58227 $1,125.00 |
+| 2 | 00:52:55.637 | pay:INV-002 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (6b4afa) | 1 |  |  | paid SBX-PAY-97965FFFE9 $3,480.00 |
+| 3 | 00:52:57.967 | pay:INV-003 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (6b4afa) | 1 |  |  | paid SBX-PAY-EA3E704C87 $2,150.00 |
+| 4 | 00:53:00.297 | pay:INV-004 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (6b4afa) | 1 |  |  | paid SBX-PAY-85781E65C8 $9,800.00 |
+| 5 | 00:53:00.831 | crash | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (6b4afa) | 1 |  |  | CRASH_AT=pay:INV-006:before: process exiting in step pay:INV-006 |
+| 6 | 00:53:18.896 | pay:INV-006 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 2 | yes |  | paid SBX-PAY-E2953C6D49 $760.50 |
+| 7 | 00:53:21.440 | pay:INV-007 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | paid SBX-PAY-B949397C51 $5,400.00 |
+| 8 | 00:53:23.770 | pay:INV-008 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | paid SBX-PAY-F52D652052 $1,820.00 |
+| 9 | 00:53:26.103 | pay:INV-009 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | paid SBX-PAY-CC0EE166A1 $2,990.00 |
+| 10 | 00:53:28.432 | pay:INV-010 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | paid SBX-PAY-2DBE52153B $4,100.00 |
+| 11 | 00:53:30.983 | pay:INV-012 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | paid SBX-PAY-A451F50A78 $640.00 |
+| 12 | 00:53:33.314 | pay:INV-013 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | paid SBX-PAY-B7CFF3CF30 $1,275.00 |
+| 13 | 00:53:35.748 | pay:INV-014 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | paid SBX-PAY-AFD6B817D6 $910.00 |
+| 14 | 00:53:38.186 | pay:INV-015 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | paid SBX-PAY-A35B65ADD1 $1,820.00 |
+| 15 | 00:53:40.846 | pay:INV-017 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | paid SBX-PAY-A5FA4A505A $1,550.00 |
+| 16 | 00:53:43.283 | pay:INV-018 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | paid SBX-PAY-44093343D4 $980.00 |
+| 17 | 00:53:45.725 | pay:INV-019 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | paid SBX-PAY-DABDDE947F $4,750.00 |
+| 18 | 00:53:48.164 | pay:INV-020 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | paid SBX-PAY-00DA67D108 $1,300.00 |
+| 19 | 00:53:48.602 | remit:INV-001 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | queued SBX-MAIL-4F88776AB4 |
+| 20 | 00:53:48.934 | remit:INV-002 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | queued SBX-MAIL-2DB5C3EAD8 |
+| 21 | 00:53:49.265 | remit:INV-003 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | queued SBX-MAIL-DE9A299923 |
+| 22 | 00:53:49.593 | remit:INV-004 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | queued SBX-MAIL-05E00F6A14 |
+| 23 | 00:53:50.148 | remit:INV-006 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | queued SBX-MAIL-7AE236C7BC |
+| 24 | 00:53:50.480 | remit:INV-007 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | queued SBX-MAIL-861F509CEE |
+| 25 | 00:53:50.813 | remit:INV-008 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | queued SBX-MAIL-DBA1FC118A |
+| 26 | 00:53:51.145 | remit:INV-009 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | queued SBX-MAIL-FF99F73D83 |
+| 27 | 00:53:51.477 | remit:INV-010 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | queued SBX-MAIL-BFCA6425AC |
+| 28 | 00:53:52.036 | remit:INV-012 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | queued SBX-MAIL-C6572E9FF4 |
+| 29 | 00:53:52.369 | remit:INV-013 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | queued SBX-MAIL-63A3CF9CB3 |
+| 30 | 00:53:52.700 | remit:INV-014 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | queued SBX-MAIL-E543D5F350 |
+| 31 | 00:53:53.035 | remit:INV-015 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | queued SBX-MAIL-29D39350A3 |
+| 32 | 00:53:53.594 | remit:INV-017 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | queued SBX-MAIL-445D11D653 |
+| 33 | 00:53:53.930 | remit:INV-018 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | queued SBX-MAIL-01442F8CA3 |
+| 34 | 00:53:54.263 | remit:INV-019 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | queued SBX-MAIL-3117251C01 |
+| 35 | 00:53:54.597 | remit:INV-020 | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | queued SBX-MAIL-28A4EE4BC9 |
+| 36 | 00:53:55.264 | report | nasiko-d1747437-5f23-46a7-a4a3-879c51a42cb4 (684925) | 1 | yes |  | bank statement: 17 of 17 invoices paid |
